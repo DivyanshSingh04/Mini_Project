@@ -4,7 +4,7 @@ const jwt = require("jsonwebtoken");
 // Generate JWT Token
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRE,
+    expiresIn: process.env.JWT_EXPIRE || "7d",
   });
 };
 
@@ -26,10 +26,35 @@ const register = async (req, res, next) => {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-    const user = await User.create({
-      name, email, password, phone, age, village, district, state,
-      otp, otpExpires
-    });
+    const existingUser = await User.findOne({ email: email?.toLowerCase() });
+    if (existingUser && existingUser.isVerified) {
+      return res.status(400).json({
+        success: false,
+        message: "Email already exists. Please login.",
+      });
+    }
+
+    let user;
+    let isNewUser = false;
+    if (existingUser) {
+      // Allow re-registering an unverified account cleanly
+      existingUser.name = name;
+      existingUser.password = password;
+      existingUser.phone = phone;
+      existingUser.age = age;
+      existingUser.village = village;
+      existingUser.district = district;
+      existingUser.state = state;
+      existingUser.otp = otp;
+      existingUser.otpExpires = otpExpires;
+      user = await existingUser.save();
+    } else {
+      user = await User.create({
+        name, email, password, phone, age, village, district, state,
+        otp, otpExpires
+      });
+      isNewUser = true;
+    }
 
     try {
       const sendEmail = require("../utils/sendEmail");
@@ -54,16 +79,16 @@ const register = async (req, res, next) => {
         email: user.email, // Send back email to use in frontend
       });
     } catch (emailError) {
-      // If email fails to send, we might want to delete the user or handle it gracefully
-      // For now, we will just return a message that OTP sending failed
       console.error("Error sending OTP email:", emailError);
-      
-      // Optionally delete the user if email is strictly required
-      // await User.findByIdAndDelete(user._id);
+
+      // Remove newly created unverified user so failed email delivery doesn't block retries
+      if (isNewUser) {
+        await User.findByIdAndDelete(user._id);
+      }
 
       res.status(500).json({
         success: false,
-        message: "User registered but failed to send OTP email. Please try resending OTP later.",
+        message: "Failed to send OTP email. Please check your email address and try again.",
         email: user.email,
       });
     }

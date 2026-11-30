@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const mongoose = require("mongoose");
 const errorHandler = require("./middlewares/errorMiddleware");
 
 const authRoutes = require("./routes/authRoutes");
@@ -13,12 +14,21 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Welcome route
+// Welcome & health check routes
 app.get("/", (req, res) => {
   res.json({
     success: true,
     message: "Welcome to e-GramSAARTHI API 🌾",
     version: "1.0.0",
+  });
+});
+
+app.get("/api/health", (req, res) => {
+  const dbReady = mongoose.connection.readyState === 1;
+  res.status(dbReady ? 200 : 503).json({
+    success: dbReady,
+    status: dbReady ? "ok" : "degraded",
+    dbState: mongoose.connection.readyState,
   });
 });
 

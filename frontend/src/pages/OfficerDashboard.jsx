@@ -10,6 +10,7 @@ const OfficerDashboard = () => {
   const [grievances, setGrievances] = useState([]);
   const [stats, setStats] = useState({ total: 0, pending: 0, inProgress: 0, resolved: 0 });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [filter, setFilter] = useState('all'); // all, pending, in_progress, resolved
 
   // Modal State
@@ -22,8 +23,9 @@ const OfficerDashboard = () => {
     fetchData();
   }, []);
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = async (silent = false) => {
+    if (!silent) setLoading(true);
+    setError(null);
     try {
       // Fetch both stats and all grievances
       const [statsRes, listRes] = await Promise.all([
@@ -37,10 +39,11 @@ const OfficerDashboard = () => {
       if (listRes.data.success) {
         setGrievances(listRes.data.grievances);
       }
-    } catch (error) {
-      console.error("Failed to load officer data:", error);
+    } catch (err) {
+      console.error("Failed to load officer data:", err);
+      setError(err.response?.data?.message || err.message || "Failed to load officer dashboard data.");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -65,7 +68,7 @@ const OfficerDashboard = () => {
         ? { ...g, status: updateStatus, adminRemarks: updateRemark || g.adminRemarks } 
         : g
       ));
-      fetchData(); // Sync stats
+      fetchData(true); // Sync stats without flashing full loading state
       closeModal();
     } catch (error) {
       console.error("Failed to update status:", error);
@@ -147,6 +150,21 @@ const OfficerDashboard = () => {
             Monitor and process grievances submitted by citizens in your jurisdiction.
           </p>
         </div>
+
+        {error && (
+          <div className="mb-6 flex items-center justify-between gap-4 rounded-xl bg-red-50 p-4 text-sm text-red-800 border border-red-200">
+            <div className="flex items-center gap-3">
+              <AlertCircle size={20} className="text-red-500 shrink-0" />
+              <p>{error}</p>
+            </div>
+            <button
+              onClick={() => fetchData(false)}
+              className="px-3 py-1.5 text-xs font-semibold bg-white text-red-700 border border-red-200 rounded-lg hover:bg-red-100 transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {/* Stats row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">

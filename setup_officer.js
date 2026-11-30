@@ -13,6 +13,7 @@ const seedOfficer = async () => {
 
     if (existing) {
       existing.role = "officer";
+      existing.isVerified = true;
       await existing.save();
       console.log(`Updated existing user ${officerEmail} to role "officer" ✅`);
     } else {
@@ -26,6 +27,7 @@ const seedOfficer = async () => {
         district: "Default District",
         state: "Default State",
         role: "officer",
+        isVerified: true,
       });
       console.log(`Created new officer account: ${officerEmail} with password: password123 ✅`);
     }

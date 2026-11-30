@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { UserPlus, Mail, Lock, User, Phone, MapPin, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { UserPlus, Mail, Lock, User, Phone, MapPin, AlertCircle, ArrowRight, CheckCircle2, Calendar } from 'lucide-react';
 
 const Register = () => {
   const navigate = useNavigate();
@@ -20,6 +20,7 @@ const Register = () => {
     state: ''
   });
   const [error, setError] = useState(null);
+  const [message, setMessage] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e) => {
@@ -38,7 +39,7 @@ const Register = () => {
     };
 
     try {
-      const res = await register(dataToSubmit);
+      await register(dataToSubmit);
       setRegisteredEmail(dataToSubmit.email);
       setStep(2);
     } catch (err) {
@@ -65,11 +66,15 @@ const Register = () => {
 
   const handleResendOtp = async () => {
     setError(null);
+    setMessage(null);
+    setIsLoading(true);
     try {
       await resendOtp(registeredEmail);
-      alert('A new OTP has been sent to your email.');
+      setMessage('A new OTP has been sent to your email.');
     } catch (err) {
       setError(err.message || 'Failed to resend OTP.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -194,7 +199,7 @@ const Register = () => {
                   <label className="block text-sm font-medium text-gray-700" htmlFor="age">Age</label>
                   <div className="relative mt-2">
                     <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-                      <CalendarHeart size={18} className="text-gray-400" />
+                      <Calendar size={18} className="text-gray-400" />
                     </div>
                     <input
                       id="age" name="age" type="number" min="18" required value={formData.age} onChange={handleChange}
@@ -282,6 +287,13 @@ const Register = () => {
                   <p>{error}</p>
                 </div>
               )}
+
+              {message && (
+                <div className="flex items-center gap-3 rounded-xl bg-green-50 p-4 text-sm text-green-800 border border-green-100">
+                  <CheckCircle2 size={20} className="text-green-500 shrink-0" />
+                  <p>{message}</p>
+                </div>
+              )}
               
               <div>
                 <label className="block text-sm font-medium text-gray-700" htmlFor="otp">Enter 6-Digit OTP</label>
@@ -316,7 +328,8 @@ const Register = () => {
                 <button 
                   type="button" 
                   onClick={handleResendOtp}
-                  className="text-sm font-semibold text-primary-600 hover:text-primary-500 transition-colors"
+                  disabled={isLoading}
+                  className="text-sm font-semibold text-primary-600 hover:text-primary-500 transition-colors disabled:opacity-50"
                 >
                   Didn't receive code? Resend
                 </button>
@@ -328,11 +341,5 @@ const Register = () => {
     </div>
   );
 };
-
-// Quick fix for missing icon above (CalendarHeart doesn't exist out of the box or might have typo, use Calendar instead)
-// Will fix inline below
-import { Calendar } from 'lucide-react';
-const CalendarHeart = Calendar; 
-
 
 export default Register;

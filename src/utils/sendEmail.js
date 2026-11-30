@@ -18,13 +18,32 @@ const sendEmail = async (options) => {
   // and you can ONLY send TO the email address you registered with on Resend.
   const fromEmail = 'onboarding@resend.dev';
 
-  const { data, error } = await resend.emails.send({
-    from: `e-GramSAARTHI <${fromEmail}>`,
-    to: [options.email],
-    subject: options.subject,
-    text: options.message,
-    html: options.htmlMessage || options.message,
+  const EMAIL_TIMEOUT_MS = 10000;
+  let timer;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error("Email service timed out. Please try again.")),
+      EMAIL_TIMEOUT_MS
+    );
   });
+
+  let result;
+  try {
+    result = await Promise.race([
+      resend.emails.send({
+        from: `e-GramSAARTHI <${fromEmail}>`,
+        to: [options.email],
+        subject: options.subject,
+        text: options.message,
+        html: options.htmlMessage || options.message,
+      }),
+      timeoutPromise,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const { data, error } = result;
 
   if (error) {
     console.error("Resend API Error:", error);

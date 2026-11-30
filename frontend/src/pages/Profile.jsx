@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
 import { Camera, User, Phone, MapPin, Mail, AlertCircle, CheckCircle2, ArrowLeft, Save } from 'lucide-react';
 
 const Profile = () => {
   const { user, setUser } = useAuth();
-  const navigate = useNavigate();
   
   const [formData, setFormData] = useState({
     name: user?.name || '',

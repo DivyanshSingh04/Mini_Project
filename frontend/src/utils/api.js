@@ -2,6 +2,7 @@ import axios from 'axios';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api', // Uses env var in production or fallback for local dev
+  timeout: 20000, // Prevent requests from hanging indefinitely on cold start or unreachable backend
   headers: {
     'Content-Type': 'application/json',
   },
@@ -28,10 +29,11 @@ api.interceptors.response.use(
   },
   (error) => {
     if (error.response && error.response.status === 401) {
-      // Optional: Clear token and redirect to login if token is expired/invalid
-      // This is usually best handled in the UI Layer or Context
       localStorage.removeItem('token');
-      // window.location.href = '/login'; // Alternatively, trigger context logout
+      window.dispatchEvent(new Event('auth:unauthorized'));
+    } else if (error.code === 'ECONNABORTED' || !error.response) {
+      error.message =
+        'Server is taking too long to respond or is unreachable. Please check your connection and try again.';
     }
     return Promise.reject(error);
   }
