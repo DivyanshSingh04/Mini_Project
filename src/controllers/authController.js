@@ -15,6 +15,14 @@ const register = async (req, res, next) => {
   try {
     const { name, email, password, phone, age, village, district, state } = req.body;
 
+    // Validate required fields
+    if (!name || !email || !password || !phone || !age || !village || !district || !state) {
+      return res.status(400).json({
+        success: false,
+        message: "All fields are required.",
+      });
+    }
+
     if (age < 18) {
       return res.status(400).json({
         success: false,
